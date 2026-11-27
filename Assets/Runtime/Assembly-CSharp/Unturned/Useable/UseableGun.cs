@@ -2332,7 +2332,7 @@ namespace SDG.Unturned
 				{
 					ItemJar jar = player.inventory.getItem(page, index);
 
-					ItemCaliberAsset asset = jar.GetAsset<ItemCaliberAsset>();
+					ItemSightAsset asset = jar.GetAsset<ItemSightAsset>();
 					if (asset == null)
 					{
 						return;
@@ -2457,7 +2457,7 @@ namespace SDG.Unturned
 				{
 					ItemJar jar = player.inventory.getItem(page, index);
 
-					ItemCaliberAsset asset = jar.GetAsset<ItemCaliberAsset>();
+					ItemTacticalAsset asset = jar.GetAsset<ItemTacticalAsset>();
 					if (asset == null)
 					{
 						return;
@@ -2582,7 +2582,7 @@ namespace SDG.Unturned
 				{
 					ItemJar jar = player.inventory.getItem(page, index);
 
-					ItemCaliberAsset asset = jar.GetAsset<ItemCaliberAsset>();
+					ItemGripAsset asset = jar.GetAsset<ItemGripAsset>();
 					if (asset == null)
 					{
 						return;
@@ -2707,7 +2707,7 @@ namespace SDG.Unturned
 				{
 					ItemJar jar = player.inventory.getItem(page, index);
 
-					ItemCaliberAsset asset = jar.GetAsset<ItemCaliberAsset>();
+					ItemBarrelAsset asset = jar.GetAsset<ItemBarrelAsset>();
 					if (asset == null)
 					{
 						return;
@@ -2843,7 +2843,7 @@ namespace SDG.Unturned
 				{
 					ItemJar jar = player.inventory.getItem(page, index);
 
-					ItemCaliberAsset asset = jar.GetAsset<ItemCaliberAsset>();
+					ItemMagazineAsset asset = jar.GetAsset<ItemMagazineAsset>();
 					if (asset == null)
 					{
 						context.LogWarning("Unable to find asset for requested item.");

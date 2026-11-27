@@ -26,9 +26,17 @@ namespace SDG.Unturned
 		/// </summary>
 		public float maxImageDimensionsHeight = -1.0f;
 
+		public bool isThirdParty = true;
+
 		public void Refresh(string url, bool shouldCache = true)
 		{
 			ValidateNotDestroyed();
+
+#if !DEDICATED_SERVER
+			if (isThirdParty && !LiveConfig.Get().allowThirdPartyWebImages)
+				return;
+#endif // !DEDICATED_SERVER
+
 			Provider.IconQueryParams iconQueryParams = new Provider.IconQueryParams(url, OnImageReady, shouldCache);
 			Provider.refreshIcon(iconQueryParams);
 		}

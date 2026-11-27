@@ -33,6 +33,7 @@ namespace SDG.Unturned
 			webImage.PositionOffset_Y = 10;
 			webImage.SizeOffset_X = 960;
 			webImage.SizeOffset_Y = 540;
+			webImage.isThirdParty = false; // Official video thumbnails should be safe.
 			AddChild(webImage);
 
 			ISleekImage playIcon = Glazier.Get().CreateImage(icons.load<Texture2D>("PlayVideo"));

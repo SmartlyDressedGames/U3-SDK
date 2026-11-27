@@ -19,6 +19,11 @@ namespace Unturned.SystemEx
 			this.value = value;
 		}
 
+		public IPv4Address(byte a, byte b, byte c, byte d)
+		{
+			value = ((uint) a << 24) | ((uint) b << 16) | ((uint) c << 8) | (uint) d;
+		}
+
 		public IPv4Address(string input)
 		{
 			TryParse(input, out value);

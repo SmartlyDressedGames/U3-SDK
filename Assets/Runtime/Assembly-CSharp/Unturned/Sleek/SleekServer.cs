@@ -28,7 +28,6 @@ namespace SDG.Unturned
 		private ISleekBox cheatsBox;
 		private ISleekBox monetizationBox;
 		private ISleekBox pluginsBox;
-		private SleekWebImage thumbnail;
 		private ISleekLabel nameLabel;
 
 		public ClickedServer onClickedServer;
@@ -284,6 +283,7 @@ namespace SDG.Unturned
 				button.TooltipText += "\n";
 			}
 			button.TooltipText += info.GetUtilityScoreDebugText();
+			button.TooltipText += $"\nCanonical Name: {info.CanonicalName}";
 #endif
 
 			if (info.isDeniedByServerCurationRule)
@@ -291,10 +291,18 @@ namespace SDG.Unturned
 				button.BackgroundColor = new SleekColor(ESleekTint.BACKGROUND, 0.5f);
 			}
 
+			int thumbnailOffset = 40;
+#if !DEDICATED_SERVER
+			if (!LiveConfig.Get().allowServerListThumbnails)
+			{
+				thumbnailOffset = 0;
+			}
+#endif // !DEDICATED_SERVER
+
 			nameLabel = Glazier.Get().CreateLabel();
-			nameLabel.PositionOffset_X = 45;
+			nameLabel.PositionOffset_X = thumbnailOffset + 5;
 			nameLabel.SizeScale_X = 1;
-			nameLabel.SizeOffset_X = -45;
+			nameLabel.SizeOffset_X = -nameLabel.PositionOffset_X;
 			nameLabel.TextAlignment = TextAnchor.MiddleLeft;
 			nameLabel.Text = info.name;
 			button.AddChild(nameLabel);
@@ -316,10 +324,10 @@ namespace SDG.Unturned
 			if (!string.IsNullOrEmpty(info.descText))
 			{
 				ISleekLabel descLabel = Glazier.Get().CreateLabel();
-				descLabel.PositionOffset_X = 45;
+				descLabel.PositionOffset_X = thumbnailOffset + 5;
 				descLabel.PositionOffset_Y = 15;
 				descLabel.SizeScale_X = 1;
-				descLabel.SizeOffset_X = -50;
+				descLabel.SizeOffset_X = -descLabel.PositionOffset_X - 5;
 				descLabel.SizeOffset_Y = 30;
 				descLabel.FontSize = ESleekFontSize.Small;
 				descLabel.AllowRichText = true;
@@ -342,10 +350,10 @@ namespace SDG.Unturned
 			if (!string.IsNullOrEmpty(info.serverCurationLabels))
 			{
 				ISleekLabel curationLabel = Glazier.Get().CreateLabel();
-				curationLabel.PositionOffset_X = 45;
+				curationLabel.PositionOffset_X = thumbnailOffset + 5;
 				curationLabel.PositionOffset_Y = 15;
 				curationLabel.SizeScale_X = 1;
-				curationLabel.SizeOffset_X = -50;
+				curationLabel.SizeOffset_X = -curationLabel.PositionOffset_X - 5;
 				curationLabel.SizeOffset_Y = 30;
 				curationLabel.FontSize = ESleekFontSize.Small;
 				curationLabel.AllowRichText = true;
@@ -731,9 +739,10 @@ namespace SDG.Unturned
 			AddChild(monetizationBox);
 			AddChild(pluginsBox);
 
-			if (!string.IsNullOrEmpty(info.thumbnailURL))
+#if !DEDICATED_SERVER
+			if (!string.IsNullOrEmpty(info.thumbnailURL) && LiveConfig.Get().allowServerListThumbnails)
 			{
-				thumbnail = new SleekWebImage();
+				SleekWebImage thumbnail = new SleekWebImage();
 				thumbnail.PositionOffset_X = 4;
 				thumbnail.PositionOffset_Y = 4;
 				thumbnail.SizeOffset_X = 32;
@@ -747,6 +756,7 @@ namespace SDG.Unturned
 
 				button.AddChild(thumbnail);
 			}
+#endif // !DEDICATED_SERVER
 
 			if (info.isPro && !Provider.isPro)
 			{

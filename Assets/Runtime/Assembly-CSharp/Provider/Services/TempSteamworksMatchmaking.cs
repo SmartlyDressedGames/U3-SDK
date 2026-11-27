@@ -584,18 +584,6 @@ namespace SDG.Provider
 				return;
 			}
 
-			IPv4Address address = new IPv4Address(details.m_NetAdr.GetIP());
-
-#if !DEDICATED_SERVER
-			EHostBanFlags banFlags = HostBansManager.Get().MatchBasicDetails(address, details.m_NetAdr.GetQueryPort(), details.GetServerName(), details.m_steamID.m_SteamID);
-			if (banFlags.HasFlag(EHostBanFlags.HiddenFromAllServerLists) ||
-				banFlags.HasFlag(EHostBanFlags.Blocked) ||
-				(_currentList == ESteamServerList.INTERNET && banFlags.HasFlag(EHostBanFlags.HiddenFromInternetServerList)))
-			{
-				return;
-			}
-#endif // !DEDICATED_SERVER
-
 			SteamServerAdvertisement.EInfoSource infoSource;
 			switch (_currentList)
 			{
@@ -617,6 +605,24 @@ namespace SDG.Provider
 					break;
 			}
 			SteamServerAdvertisement serverInfo = new SteamServerAdvertisement(details, infoSource);
+
+			if (string.IsNullOrEmpty(serverInfo.CanonicalName))
+			{
+				UnturnedLog.info($"Ignoring server \"{details.GetServerName()}\" because it has an empty canonical name");
+				return;
+			}
+
+			IPv4Address address = new IPv4Address(details.m_NetAdr.GetIP());
+
+#if !DEDICATED_SERVER
+			EHostBanFlags banFlags = HostBansManager.Get().MatchBasicDetails(address, details.m_NetAdr.GetQueryPort(), serverInfo.CanonicalName, details.m_steamID.m_SteamID);
+			if (banFlags.HasFlag(EHostBanFlags.HiddenFromAllServerLists) ||
+				banFlags.HasFlag(EHostBanFlags.Blocked) ||
+				(_currentList == ESteamServerList.INTERNET && banFlags.HasFlag(EHostBanFlags.HiddenFromInternetServerList)))
+			{
+				return;
+			}
+#endif // !DEDICATED_SERVER
 
 #if !DEDICATED_SERVER
 			banFlags |= HostBansManager.Get().MatchExtendedDetails(serverInfo.descText, serverInfo.thumbnailURL);

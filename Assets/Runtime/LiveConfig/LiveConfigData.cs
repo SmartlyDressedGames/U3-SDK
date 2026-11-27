@@ -714,6 +714,18 @@ namespace SDG.Unturned
 		public bool shouldServersWithoutMonetizationTagBeVisibleInInternetServerList;
 
 		/// <summary>
+		/// If true, SleekServer shows an icon on the left side of the button.
+		/// Allows us to disable icons if they're being abused.
+		/// </summary>
+		public bool allowServerListThumbnails = true;
+
+		/// <summary>
+		/// If false, prevent downloading icons/thumbnails/images from third-party hosts.
+		/// (Adding as a precaution.)
+		/// </summary>
+		public bool allowThirdPartyWebImages = true;
+
+		/// <summary>
 		/// If non-zero the game will request a playtime drop.
 		/// 10000 is the regular generator.
 		/// </summary>
@@ -772,6 +784,8 @@ namespace SDG.Unturned
 
 			shouldAllowJoiningInternetServersWithoutGslt = data.ParseBool("ShouldAllowJoiningInternetServersWithoutGslt");
 			shouldServersWithoutMonetizationTagBeVisibleInInternetServerList = data.ParseBool("ShouldServersWithoutMonetizationTagBeVisibleInInternetServerList");
+			allowServerListThumbnails = data.ParseBool("AllowServerListThumbnails", true);
+			allowThirdPartyWebImages = data.ParseBool("AllowThirdPartyWebImages", true);
 			playtimeGeneratorItemDefId = data.ParseInt32("PlaytimeGeneratorItemDefId");
 			queryPingWarningOffsetMs = data.ParseInt32("QueryPingWarningOffsetMs", 200);
 			pingMismatchWarningThresholdMs = data.ParseInt32("PingMismatchWarningThresholdMs", 50);

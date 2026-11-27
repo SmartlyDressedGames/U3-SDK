@@ -529,6 +529,15 @@ namespace SDG.Unturned
 		private string _name;
 		public string name => _name;
 
+		/// <summary>
+		/// Basic attempt to replace lookalike characters in name.
+		/// </summary>
+		public string CanonicalName
+		{
+			get;
+			private set;
+		}
+
 		private string _map;
 		public string map => _map;
 
@@ -785,6 +794,7 @@ namespace SDG.Unturned
 			connectionPort = (ushort) (queryPort + 1);
 
 			_name = data.GetServerName();
+			CanonicalName = _name.CanonicalizeId();
 
 			ProfanityFilter.ApplyFilter(OptionsSettings.filter, ref _name);
 

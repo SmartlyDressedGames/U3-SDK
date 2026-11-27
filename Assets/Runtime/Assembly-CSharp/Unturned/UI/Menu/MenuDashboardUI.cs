@@ -218,6 +218,7 @@ namespace SDG.Unturned
 						webImage.UseWidthLayoutOverride = true;
 						webImage.UseHeightLayoutOverride = true;
 						webImage.useImageDimensions = true;
+						webImage.isThirdParty = useLinkFiltering;
 
 						// Steam stopped formatting this in the API response, so we hack-in the expected value.
 						string url = widget.widgetData.Replace("{STEAM_CLAN_IMAGE}", STEAM_CLAN_IMAGE);
@@ -597,6 +598,7 @@ namespace SDG.Unturned
 				// / Many workshop items have a 1920x1080 preview image which feels overwhelming, so scale down to half that size.
 				webImage.maxImageDimensionsWidth = 960;
 				webImage.maxImageDimensionsHeight = 540;
+				webImage.isThirdParty = false; // Steam hosts these images.
 				workshopBox.AddChild(webImage);
 				webImage.Refresh(previewURL, shouldCache: false);
 			}
@@ -1280,6 +1282,7 @@ namespace SDG.Unturned
 				alertWebImage.SizeOffset_X = 40;
 				alertWebImage.SizeOffset_Y = 40;
 				alertWebImage.IsVisible = false;
+				alertWebImage.isThirdParty = false; // We host banner icons.
 				alertBox.AddChild(alertWebImage);
 
 				alertHeaderLabel = Glazier.Get().CreateLabel();

@@ -2,12 +2,14 @@
 // This file is part of the U3 SDK: https://github.com/smartlydressedgames/u3-sdk/    //
 // Please refer to the included LICENSE.txt for copyright notice and license details. //
 ////////////////////////////////////////////////////////////////////////////////////////
+using SDG.HostBans;
 using SDG.NetPak;
 using SDG.NetTransport;
 using Steamworks;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using Unturned.SystemEx;
 
 namespace SDG.Unturned
 {
@@ -685,6 +687,18 @@ namespace SDG.Unturned
 				// mode, so now we throw an exception.
 				throw new System.NotSupportedException(string.Format("IP: {0} Port: {1} Server Code: {2}", Parser.getIPFromUInt32(ip), port, serverCode));
 			}
+
+
+#if !DEDICATED_SERVER
+			IPv4Address address = new IPv4Address(ip);
+			EHostBanFlags banFlags = HostBansManager.Get().MatchBasicDetails(address, port, string.Empty, serverCode.m_SteamID);
+			if (banFlags.HasFlag(EHostBanFlags.Blocked))
+			{
+				// Some hosts use frequently-changing proxy servers that relay to a server with longer uptime.
+				UnturnedLog.info($"Ignoring relay request to {address}:{port} ({serverCode}) because it has ban flags: {banFlags}");
+				return;
+			}
+#endif // !DEDICATED_SERVER
 
 			MenuPlayConnectUI.hasPendingServerRelay = true;
 			MenuPlayConnectUI.serverRelayIP = ip;

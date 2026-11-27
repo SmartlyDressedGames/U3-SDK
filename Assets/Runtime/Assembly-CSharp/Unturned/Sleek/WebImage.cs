@@ -78,6 +78,14 @@ namespace SDG.Unturned
 			if (string.IsNullOrEmpty(url))
 				return;
 
+#if !DEDICATED_SERVER
+			if (!LiveConfig.Get().allowThirdPartyWebImages)
+			{
+				// WebImage is not used by vanilla.
+				return;
+			}
+#endif // !DEDICATED_SERVER
+
 			Provider.IconQueryParams iconQueryParams = new Provider.IconQueryParams(url, onImageReady, shouldCache);
 			Provider.refreshIcon(iconQueryParams);
 		}

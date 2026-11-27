@@ -2,6 +2,10 @@
 // This file is part of the U3 SDK: https://github.com/smartlydressedgames/u3-sdk/    //
 // Please refer to the included LICENSE.txt for copyright notice and license details. //
 ////////////////////////////////////////////////////////////////////////////////////////
+using System.Globalization;
+using System.Runtime.CompilerServices;
+using System.Text;
+
 namespace Unturned.SystemEx
 {
 	public static class StringExtension
@@ -85,6 +89,67 @@ namespace Unturned.SystemEx
 		public static bool Contains(this string s, string value, System.StringComparison comparisonType)
 		{
 			return s.IndexOf(value, comparisonType) >= 0;
+		}
+
+		/// <summary>
+		/// Attempts to replace lookalike characters.
+		/// </summary>
+		public static string CanonicalizeId(this string s)
+		{
+			try
+			{
+				s = s.Normalize(NormalizationForm.FormKC);
+				s = s.Normalize(NormalizationForm.FormD);
+				StringBuilder sb = new StringBuilder(s.Length);
+				for (int index = 0; index < s.Length; ++index)
+				{
+					int codepoint = char.ConvertToUtf32(s, index);
+					if (char.IsHighSurrogate(s[index]))
+						index++; // Skip next char.
+
+					if (StringConfuseables.CONFUSEABLES.TryGetValue(codepoint, out int[] replacements))
+					{
+						foreach (int replacementCodepoint in replacements)
+						{
+							sb.Append(char.ConvertFromUtf32(replacementCodepoint));
+						}
+					}
+					else
+					{
+						sb.Append(char.ConvertFromUtf32(codepoint));
+					}
+				}
+				s = sb.ToString();
+				s = s.Normalize(NormalizationForm.FormD);
+
+				// Filtering by category needs to happen after confuseables replacement (not part of
+				// that loop) because some accent folding happens in confuseables.
+				sb.Clear();
+				for (int index = 0; index < s.Length; ++index)
+				{
+					UnicodeCategory category = CharUnicodeInfo.GetUnicodeCategory(s, index);
+					int codepoint = char.ConvertToUtf32(s, index);
+					if (char.IsHighSurrogate(s[index]))
+						index++; // Skip next char.
+
+					if (category == UnicodeCategory.UppercaseLetter || category == UnicodeCategory.LowercaseLetter
+						|| category == UnicodeCategory.TitlecaseLetter || category == UnicodeCategory.OtherLetter
+						|| category == UnicodeCategory.DecimalDigitNumber)
+					{
+						sb.Append(char.ConvertFromUtf32(codepoint));
+					}
+				}
+				s = sb.ToString();
+
+				s = s.Normalize(NormalizationForm.FormC);
+
+				return s;
+			}
+			catch
+			{
+				// null/empty is treated as invalid.
+				return string.Empty;
+			}
 		}
 	}
 }

@@ -224,6 +224,7 @@ namespace SDG.Unturned
 					result.AppendLine($"{index}: {expectedWorkshopItems[index]}");
 				}
 			}
+			result.AppendLine($"Canonical Name: {serverInfo.CanonicalName}");
 
 			return result.ToString();
 		}
@@ -277,7 +278,7 @@ namespace SDG.Unturned
 			notLoggedInWarningButton.IsVisible = isJoiningBlockedByAnonInternetListing;
 
 #if !DEDICATED_SERVER
-			banFlags = HostBansManager.Get().MatchBasicDetails(ipv4Address, serverInfo.queryPort, serverInfo.name, serverInfo.steamID.m_SteamID);
+			banFlags = HostBansManager.Get().MatchBasicDetails(ipv4Address, serverInfo.queryPort, serverInfo.CanonicalName, serverInfo.steamID.m_SteamID);
 			if (banFlags == EHostBanFlags.None)
 			{
 				banFlags = HostBansManager.Get().MatchExtendedDetails(serverInfo.descText, serverInfo.thumbnailURL);

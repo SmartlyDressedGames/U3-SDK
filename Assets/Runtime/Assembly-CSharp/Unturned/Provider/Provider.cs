@@ -21,6 +21,7 @@ using SDG.NetPak;
 using global::Unturned.SystemEx;
 using global::Unturned.UnityEx;
 using System.Diagnostics;
+using SDG.HostBans;
 
 namespace SDG.Unturned
 {
@@ -704,6 +705,17 @@ namespace SDG.Unturned
 #endif
 
 #if !DEDICATED_SERVER
+			IPv4Address address = new IPv4Address(response.ip);
+			EHostBanFlags banFlags = HostBansManager.Get().MatchBasicDetails(address, CurrentServerAdvertisement?.queryPort ?? 0, serverName.CanonicalizeId(), response.server.m_SteamID);
+			if (banFlags.HasFlag(EHostBanFlags.Blocked))
+			{
+				// Some hosts use frequently-changing proxy servers that relay to a server with longer uptime.
+				// We didn't have the server's self-reported name until this point.
+				_connectionFailureInfo = ESteamConnectionFailureInfo.SHUTDOWN;
+				RequestDisconnect($"server is blocked ({banFlags})");
+				return;
+			}
+
 			ServerBookmarkDetails bookmarkDetails = ServerBookmarksManager.FindBookmarkDetails(response.server);
 			if (bookmarkDetails != null)
 			{
@@ -3102,7 +3114,7 @@ namespace SDG.Unturned
 					uint publicIp;
 					steamAddress.TryGetIPv4Address(out publicIp);
 
-					HostBans.EHostBanFlags flags = HostBans.HostBansManager.Get().MatchBasicDetails(new IPv4Address(publicIp), port, serverName, _server.m_SteamID);
+					HostBans.EHostBanFlags flags = HostBans.HostBansManager.Get().MatchBasicDetails(new IPv4Address(publicIp), port, serverName.CanonicalizeId(), _server.m_SteamID);
 					flags |= HostBans.HostBansManager.Get().MatchExtendedDetails(configData.Browser.Desc_Server_List, configData.Browser.Thumbnail);
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD

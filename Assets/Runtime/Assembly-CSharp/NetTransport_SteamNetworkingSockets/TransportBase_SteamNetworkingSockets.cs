@@ -178,6 +178,15 @@ namespace SDG.NetTransport.SteamNetworkingSockets
 			timeoutConnected.m_val.m_int32 = 30 * 1000;
 			configList.Add(timeoutConnected);
 
+			if (SDG.Unturned.Provider.configData.Server.Disable_ICE)
+			{
+				SteamNetworkingConfigValue_t disableIce = new SteamNetworkingConfigValue_t();
+				disableIce.m_eDataType = ESteamNetworkingConfigDataType.k_ESteamNetworkingConfig_Int32;
+				disableIce.m_eValue = ESteamNetworkingConfigValue.k_ESteamNetworkingConfig_P2P_Transport_ICE_Enable;
+				disableIce.m_val.m_int32 = Constants.k_nSteamNetworkingConfig_P2P_Transport_ICE_Enable_Disable;
+				configList.Add(disableIce);
+			}
+
 			return configList;
 		}
 

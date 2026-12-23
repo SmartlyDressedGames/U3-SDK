@@ -52,7 +52,7 @@
 	{
 		"Major_Version": 26,
 		"Minor_Version": 3,
-		"Patch_Version": 16,
+		"Patch_Version": 17,
 		"GrantPackageIDs":
 		[
 			487
@@ -91,7 +91,7 @@
 	},
 	"News":
 	{
-		"Announcements_Count": 1
+		"Announcements_Count": 5
 	},
 	"Maps":
 	{

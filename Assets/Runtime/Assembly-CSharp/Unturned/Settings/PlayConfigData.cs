@@ -391,6 +391,16 @@ namespace SDG.Unturned
 		public bool Use_FakeIP;
 
 		/// <summary>
+		/// If true, prevent Steam from finding a direct route when connecting by server code.
+		/// Useful when keeping server's public IP address hidden.
+		/// The equivalent client-side option is in:
+		/// 1. Open Steam's Settings menu.
+		/// 2. Select the "In Game" tab.
+		/// 3. Set Steam Networking to Never.
+		/// </summary>
+		public bool Disable_ICE;
+
+		/// <summary>
 		/// If greater than zero, vehicles with XZ position outside this threshold are saved in the center of the map.
 		/// By default, vehicles outside ±40 km are teleported into the map.
 		/// Intended to help with physics issues caused by vehicles far out in space. (public issue #4465)

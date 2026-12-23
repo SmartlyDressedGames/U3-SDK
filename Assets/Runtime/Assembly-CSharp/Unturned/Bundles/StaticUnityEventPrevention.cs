@@ -2,11 +2,11 @@
 // This file is part of the U3 SDK: https://github.com/smartlydressedgames/u3-sdk/    //
 // Please refer to the included LICENSE.txt for copyright notice and license details. //
 ////////////////////////////////////////////////////////////////////////////////////////
+using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.Events;
-using UnityEngine.EventSystems;
 
 namespace SDG.Unturned
 {
@@ -19,90 +19,117 @@ namespace SDG.Unturned
 		public static bool Validate(GameObject gameObject)
 		{
 			bool result = true;
-			components.Clear();
-			gameObject.GetComponentsInChildren(/*includeInactive*/ true, components);
 
-			foreach (MonoBehaviour component in components)
+			// We can't keep visitedGameObjects in case gameObject is reloaded with the same instance ID.
+			visitedGameObjects.Clear();
+			pendingValidation.Clear();
+			AddGameObjectToValidate(gameObject);
+
+			while (pendingValidation.TryDequeue(out GameObject rootGameObject))
 			{
-				if (component == null)
-				{
-					// Can be null if component's script is missing.
-					continue;
-				}
+				components.Clear();
+				rootGameObject.GetComponentsInChildren(/*includeInactive*/ true, components);
 
-				System.Type componentType = component.GetType();
-				if (typeof(EventTrigger).IsAssignableFrom(componentType))
+				foreach (MonoBehaviour component in components)
 				{
-					EventTrigger eventTrigger = component as EventTrigger;
-					if (eventTrigger != null)
+					if (component == null)
 					{
-						bool wasSafe = ValidateEventTrigger(eventTrigger);
-						result &= wasSafe;
+						// Can be null if component's script is missing.
 						continue;
 					}
-				}
 
-				TypeInfo componentInfo = GetTypeInfo(componentType);
-
-				if (componentInfo.unityEventFields == null)
-					continue;
-				
-				foreach (FieldInfo field in componentInfo.unityEventFields)
-				{
-					UnityEventBase unityEvent = field.GetValue(component) as UnityEventBase;
-					if (unityEvent == null)
-						continue;
-
-					object persistentCallGroup = m_PersistentCalls.GetValue(unityEvent);
-					Debug.Assert(persistentCallGroup != null);
-
-					for (int index = 0; index < unityEvent.GetPersistentEventCount(); ++index)
-					{
-						if (!ValidateUnityEvent(unityEvent, persistentCallGroup, index, out string reason))
-						{
-							// We can only log a helpful message if we have some context of which object this is.
-							if (!string.IsNullOrEmpty(reason) && Assets.shouldValidateAssets && (Assets.currentAsset != null || Assets.currentMasterBundle != null))
-							{
-								UnturnedLog.warn($"Deactivating UnityEvent {component.GetSceneHierarchyPath()} {componentType} {field.Name} Reason: {reason} (Asset: {Assets.currentAsset?.FriendlyNameWithFriendlyType} Bundle: {Assets.currentMasterBundle?.assetBundleName})");
-							}
-
-							unityEvent.SetPersistentListenerState(index, UnityEventCallState.Off);
-							result = false;
-						}
-					}
+					result &= ValidateFields(component, component, null);
 				}
 			}
 
 			return result;
 		}
 
-		private static bool ValidateEventTrigger(EventTrigger eventTrigger)
+		private static void AddGameObjectToValidate(GameObject rootGameObject)
 		{
-			bool result = true;
-			foreach (EventTrigger.Entry entry in eventTrigger.triggers)
+			if (visitedGameObjects.Add(rootGameObject.GetInstanceID()))
 			{
-				UnityEventBase unityEvent = entry.callback;
-				if (unityEvent == null)
-					continue;
+				pendingValidation.Enqueue(rootGameObject);
+			}
+		}
 
-				object persistentCallGroup = m_PersistentCalls.GetValue(unityEvent);
-				Debug.Assert(persistentCallGroup != null);
+		private static bool ValidateFields(object owner, MonoBehaviour component, FieldInfo componentField)
+		{
+			TypeInfo ownerInfo = GetTypeInfo(owner.GetType());
+			if (ownerInfo.fields == null)
+				return true;
 
-				for (int index = 0; index < unityEvent.GetPersistentEventCount(); ++index)
+			bool result = true;
+			foreach (FieldInfo field in ownerInfo.fields)
+			{
+				result &= ValidateFieldValue(field.GetValue(owner), component, componentField ?? field);
+			}
+			return result;
+		}
+
+		private static bool ValidateFieldValue(object value, MonoBehaviour component, FieldInfo componentField)
+		{
+			if (value == null)
+				return true;
+
+			if (value is Object obj)
+			{
+				if (obj != null)
 				{
-					if (!ValidateUnityEvent(unityEvent, persistentCallGroup, index, out string reason))
+					if (obj is Component referencedComponent)
 					{
-						// We can only log a helpful message if we have some context of which object this is.
-						if (!string.IsNullOrEmpty(reason) && Assets.shouldValidateAssets && (Assets.currentAsset != null || Assets.currentMasterBundle != null))
-						{
-							UnturnedLog.warn($"Deactivating UnityEvent {eventTrigger.GetSceneHierarchyPath()} EventTrigger {entry.eventID} Reason: {reason} (Asset: {Assets.currentAsset?.FriendlyNameWithFriendlyType} Bundle: {Assets.currentMasterBundle?.assetBundleName})");
-						}
-
-						unityEvent.SetPersistentListenerState(index, UnityEventCallState.Off);
-						result = false;
+						AddGameObjectToValidate(referencedComponent.transform.root.gameObject);
+					}
+					else if (obj is GameObject referencedGameObject)
+					{
+						AddGameObjectToValidate(referencedGameObject.transform.root.gameObject);
 					}
 				}
+				return true;
 			}
+
+			bool result = true;
+
+			if (value is IList list)
+			{
+				foreach (object element in list)
+				{
+					result &= ValidateFieldValue(element, component, componentField);
+				}
+				return result;
+			}
+
+			if (value is UnityEventBase unityEvent)
+			{
+				result &= ValidatePersistentCalls(unityEvent, component, componentField);
+			}
+
+			// For UnityEvents this finds the target and argument of each persistent call.
+			result &= ValidateFields(value, component, componentField);
+			return result;
+		}
+
+		private static bool ValidatePersistentCalls(UnityEventBase unityEvent, MonoBehaviour component, FieldInfo componentField)
+		{
+			bool result = true;
+			object persistentCallGroup = m_PersistentCalls.GetValue(unityEvent);
+			Debug.Assert(persistentCallGroup != null);
+
+			for (int index = 0; index < unityEvent.GetPersistentEventCount(); ++index)
+			{
+				if (!ValidateUnityEvent(unityEvent, persistentCallGroup, index, out string reason))
+				{
+					// We can only log a helpful message if we have some context of which object this is.
+					if (!string.IsNullOrEmpty(reason) && Assets.shouldValidateAssets && (Assets.currentAsset != null || Assets.currentMasterBundle != null))
+					{
+						UnturnedLog.warn($"Deactivating UnityEvent {component.GetSceneHierarchyPath()} {component.GetType()} {componentField.Name} Reason: {reason} (Asset: {Assets.currentAsset?.FriendlyNameWithFriendlyType} Bundle: {Assets.currentMasterBundle?.assetBundleName})");
+					}
+
+					unityEvent.SetPersistentListenerState(index, UnityEventCallState.Off);
+					result = false;
+				}
+			}
+
 			return result;
 		}
 
@@ -191,22 +218,38 @@ namespace SDG.Unturned
 		}
 
 		private static List<MonoBehaviour> components = new List<MonoBehaviour>();
+		private static Queue<GameObject> pendingValidation = new Queue<GameObject>();
+		private static HashSet<int> visitedGameObjects = new HashSet<int>();
 
 		class TypeInfo
 		{
-			public FieldInfo[] unityEventFields;
+			/// <summary>
+			/// Fields which are, or could contain, a unity event or a reference to another prefab.
+			/// Null if there are none.
+			/// </summary>
+			public FieldInfo[] fields;
+
+			/// <summary>
+			/// True while fields are being gathered. Only visible to types which (indirectly) contain themselves.
+			/// </summary>
+			public bool isGatheringFields;
 		}
 		private static Dictionary<System.Type, TypeInfo> cachedTypeInfo = new Dictionary<System.Type, TypeInfo>();
 
 		private static TypeInfo GetTypeInfo(System.Type type)
 		{
 			TypeInfo info;
-			if (cachedTypeInfo.TryGetValue(type, out info)) {
+			if (cachedTypeInfo.TryGetValue(type, out info))
+			{
 				return info;
 			}
 
 			info = new TypeInfo();
-			tempFields.Clear();
+			info.isGatheringFields = true;
+			cachedTypeInfo.Add(type, info);
+
+			// Not recycled because CanContainReferences calls GetTypeInfo.
+			List<FieldInfo> fields = new List<FieldInfo>();
 
 			System.Type searchType = type;
 			do
@@ -217,9 +260,10 @@ namespace SDG.Unturned
 				foreach (FieldInfo field in searchType.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
 				{
 					// Some classes (e.g., uGUI Button) subclass UnityEvent.
-					if (typeof(UnityEventBase).IsAssignableFrom(field.FieldType))
+					if (typeof(UnityEventBase).IsAssignableFrom(field.FieldType)
+						|| (IsFieldSerialized(field) && CanContainReferences(field.FieldType)))
 					{
-						tempFields.Add(field);
+						fields.Add(field);
 					}
 				}
 
@@ -227,16 +271,50 @@ namespace SDG.Unturned
 			}
 			while (searchType != null);
 
-			if (tempFields.Count > 0)
+			if (fields.Count > 0)
 			{
-				info.unityEventFields = tempFields.ToArray();
+				info.fields = fields.ToArray();
 			}
 
-			cachedTypeInfo.Add(type, info);
+			info.isGatheringFields = false;
 			return info;
 		}
 
-		private static List<FieldInfo> tempFields = new List<FieldInfo>();
+		private static bool IsFieldSerialized(FieldInfo field)
+		{
+			if (field.IsInitOnly || field.IsNotSerialized)
+				return false;
+
+			return field.IsPublic || field.IsDefined(typeof(SerializeField), /*inherit*/ false);
+		}
+
+		/// <summary>
+		/// Could a serialized field of this type contain a UnityEvent or a prefab reference?
+		/// </summary>
+		private static bool CanContainReferences(System.Type type)
+		{
+			if (type.IsArray)
+			{
+				type = type.GetElementType();
+			}
+			else if (type.IsGenericType && type.GetGenericTypeDefinition() == typeof(List<>))
+			{
+				type = type.GetGenericArguments()[0];
+			}
+
+			if (typeof(Object).IsAssignableFrom(type))
+			{
+				// Other types (e.g., Material) can't contain components.
+				return type == typeof(Object) || type == typeof(GameObject) || typeof(Component).IsAssignableFrom(type);
+			}
+
+			if (type.IsPrimitive || type.IsEnum || type == typeof(string) || !type.IsSerializable)
+				return false;
+
+			TypeInfo info = GetTypeInfo(type);
+			return info.isGatheringFields || info.fields != null;
+		}
+
 		private static FieldInfo m_PersistentCalls;
 		private static MethodInfo GetListener;
 		private static MethodInfo FindMethod;

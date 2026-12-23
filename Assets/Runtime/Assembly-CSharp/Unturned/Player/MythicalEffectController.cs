@@ -12,7 +12,9 @@ namespace SDG.Unturned
 	/// </summary>
 	public class MythicalEffectController : MonoBehaviour
 	{
+		[System.NonSerialized]
 		public GameObject systemPrefab;
+		[System.NonSerialized]
 		public Transform systemTransform;
 
 		private bool _isMythicalEffectEnabled = true;
